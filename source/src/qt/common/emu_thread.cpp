@@ -78,6 +78,10 @@ EmuThreadClass::EmuThreadClass(Ui_MainWindowBase *rootWindow, std::shared_ptr<US
 
 EmuThreadClass::~EmuThreadClass()
 {
+	if(emu != nullptr) {
+		delete emu;
+	}
+	emu = nullptr;
 }
 
 #include <QStringList>
@@ -87,6 +91,7 @@ void EmuThreadClass::run()
 {
 	do_initialize();
 	doWork();
+	quit();
 }
 void EmuThreadClass::do_initialize()
 {

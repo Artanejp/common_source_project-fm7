@@ -115,6 +115,11 @@ EmuThreadClassBase::~EmuThreadClassBase()
 	}
 	key_fifo->release();
 	delete key_fifo;
+	key_fifo = nullptr;
+	
+	p_emu = nullptr;
+	p_osd = nullptr;
+	m_run_thread = false;
 }
 
 void EmuThreadClassBase::do_start(QThread::Priority prio)

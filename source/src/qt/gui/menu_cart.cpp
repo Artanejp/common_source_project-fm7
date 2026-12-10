@@ -30,8 +30,7 @@ Menu_CartClass::~Menu_CartClass()
 void Menu_CartClass::connect_via_emu_thread(EmuThreadClassBase *p)
 {
 	if(p == nullptr) return;
-	connect(action_eject, SIGNAL(triggered()), p, SLOT(do_close_cartridge()), Qt::QueuedConnection);
-
+	connect(action_eject, SIGNAL(triggered()), p, SLOT(do_close_cartridge()), Qt::DirectConnection);
 }
 
 void Menu_CartClass::create_pulldown_menu_device_sub(void)

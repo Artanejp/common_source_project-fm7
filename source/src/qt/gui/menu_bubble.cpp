@@ -26,8 +26,8 @@ Menu_BubbleClass::~Menu_BubbleClass()
 void Menu_BubbleClass::connect_via_emu_thread(EmuThreadClassBase *p)
 {
 	if(p == nullptr) return;
-	connect(action_eject, SIGNAL(triggered()), p, SLOT(do_close_bubble_casette()), Qt::QueuedConnection);
-	connect(this, SIGNAL(sig_write_protect_media(int, bool)), p, SLOT(do_write_protect_bubble_casette(int, bool)), Qt::QueuedConnection);
+	connect(action_eject, SIGNAL(triggered()), p, SLOT(do_close_bubble_casette()), Qt::DirectConnection);
+	connect(this, SIGNAL(sig_write_protect_media(int, bool)), p, SLOT(do_write_protect_bubble_casette(int, bool)), Qt::DirectConnection);
 }
 
 void Menu_BubbleClass::create_pulldown_menu_device_sub(void)

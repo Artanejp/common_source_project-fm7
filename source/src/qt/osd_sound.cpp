@@ -75,17 +75,7 @@ void OSD_BASE::initialize_sound(int rate, int samples, int* presented_rate, int*
 	   (m_sound_sink_rate.load() != rate) ||
 	   (m_sound_sink_samples.load() != samples)) {
 		std::lock_guard<std::recursive_timed_mutex> _locker(m_sound_sink_mutex);
-		if(m_sound_sink.get() != nullptr) {
-			if(m_sound_sink->state() != QAudio::StoppedState) {
-				m_sound_sink->stop();
-			}
-		}
 		m_sound_initialized = false;
-		
-		m_sound_sink_io = nullptr;
-		m_sound_sink_started = false;
-		m_sound_sink_empty = true; // OK?
-		m_sound_sink_suspended = false; // OK?
 		
 		m_sound_source_io = nullptr;
 		m_sound_source_started = false;
@@ -126,18 +116,22 @@ void OSD_BASE::initialize_sound(int rate, int samples, int* presented_rate, int*
 
 void OSD_BASE::release_sound()
 {
-	std::lock_guard<std::recursive_timed_mutex> _olocker(m_sound_sink_mutex);
-	std::lock_guard<std::recursive_timed_mutex> _ilocker(m_sound_source_mutex);
-	m_sound_exit = true;
-	m_sound_initialized = false;
-	// ToDo: Sound Input
-	// release Qt Multimedia sound
-	stop_sound();
+//	std::lock_guard<std::recursive_timed_mutex> _olocker(m_sound_sink_mutex);
+//	std::lock_guard<std::recursive_timed_mutex> _ilocker(m_sound_source_mutex);
+	sound_debug_log(_T("OSD::release_sound()."));
 	if(m_sound_sink.get() != nullptr) {
-		m_sound_sink->deleteLater();
+		std::shared_ptr<AudioSink> _drv = m_sound_sink;
+		if(_drv->state() != QAudio::StoppedState) {
+			_drv->stop();
+		}
+		_drv->reset();
+		while(_drv->state() != QAudio::StoppedState) {
+			QThread::msleep(5);
+		}
 	}
-	emit sig_sound_sink_finished();
-	//m_sound_sink.reset();
+//	m_sound_sink.reset();
+
+	#if 0
 	if(m_sound_source.get() != nullptr) {
 		m_sound_source->stop();
 		m_sound_source_io = nullptr;
@@ -147,6 +141,9 @@ void OSD_BASE::release_sound()
 		m_sound_source_suspended = false; // OK?
 		m_sound_default_source_name.clear();
 	}
+	#endif
+	m_sound_exit = true;
+	m_sound_initialized = false;
 }
 
 
@@ -192,6 +189,7 @@ void OSD_BASE::do_sound_output_state_changed(QAudio::State state)
 				break;
 			}
 			m_sound_sink_suspended = false;
+			m_sound_sink_started = true;
 		}
 		break;
 	case QAudio::SuspendedState:
@@ -203,6 +201,14 @@ void OSD_BASE::do_sound_output_state_changed(QAudio::State state)
 		}
 		break;
 	case QAudio::StoppedState:
+		if(m_sound_sink_started.load()) {
+			if(m_sound_sink_io != nullptr) {
+				if(m_sound_sink_io->isOpen()) {
+					m_sound_sink_io->close();
+				}
+			}
+		}
+		m_sound_sink_io = nullptr;
 		m_sound_sink_started   = false;
 		m_sound_sink_empty     = true;
 		m_sound_sink_suspended = false;
@@ -432,8 +438,9 @@ void OSD_BASE::sound_debug_log(const char *fmt, ...)
 
 void OSD_BASE::reset_sound()
 {
-#if 0	/* Workaround for crash when calling, will fix. - 20260202 K.O */
-//	return;
+	if(!(m_sound_initialized.load())) {
+		return;
+	}
 	if(m_sound_exit.load()) {
 		return;
 	}
@@ -441,41 +448,11 @@ void OSD_BASE::reset_sound()
 	std::shared_ptr<AudioSource>   _in_drv;
 	_out_drv = m_sound_sink;
 	_in_drv  = m_sound_source;
-
-	bool _out_noinit = true;
-	bool _in_noinit = true;
-	if(m_sound_initialized.load()) {
-		if(_out_drv.get() != nullptr) {
-			std::lock_guard<std::recursive_timed_mutex> _locker(m_sound_sink_mutex);
-			_out_drv->reset(); // Temporally stop.
-			m_sound_sink_empty = check_sound_empty(false);
-			m_sink_prev_elapsed_usec = get_sound_elapsed_usecs(false);
-			m_sink_prev_processed_usec = get_sound_elapsed_usecs(false);
-			m_sound_sink_state = _out_drv->state();
-			_out_noinit = false;
-		}
-		if(_in_drv.get() != nullptr) {
-			std::lock_guard<std::recursive_timed_mutex> _locker(m_sound_source_mutex);
-			_in_drv->reset(); // Temporally stop.
-			m_sound_source_empty = check_sound_empty(true);
-			m_source_prev_elapsed_usec = get_sound_elapsed_usecs(true);
-			m_source_prev_processed_usec = get_sound_elapsed_usecs(true);
-			m_sound_source_state = _in_drv->state();
-			_in_noinit = false;
-		}
-	}
-	if(_out_noinit) {
-		m_sound_sink_state = QAudio::StoppedState;
-		m_sound_sink_empty = true;
-		m_sound_sink_started = false;
-	}
-	if(_in_noinit) {
-		m_sound_source_state = QAudio::StoppedState;
-		m_sound_source_empty = true;
-		m_sound_source_started = false;
+	if(_out_drv.get() != nullptr) {
+		_out_drv->stop();
+		m_sound_sink_io = _out_drv->start();
 	}
 	m_sound_vm_local_usec = 0;
-#endif
 }
 
 	
@@ -520,18 +497,6 @@ void OSD_BASE::update_sound(int* extra_frames)
 		std::shared_ptr<AudioSink>   sink_drv = m_sound_sink;
 		if(sink_drv.get() != nullptr) {
 			_sink_state = sink_drv->state();
-			#if 0
-			if(_sink_state == QAudio::StoppedState) {
-				//if(!(m_sound_sink_started.load())) {
-				std::lock_guard<std::recursive_timed_mutex> _locker(m_sound_sink_mutex);
-					// Stopped, but initialize completed.
-					m_sound_sink_io = sink_drv->start();
-					m_sound_sink_started = true;
-					m_now_mute = false;
-				//}
-				return;
-			}
-			#endif
 		}
 		if(m_sound_vm_local_usec.load() < _minimum_usec) {
 			return; // NOP
@@ -836,11 +801,23 @@ bool OSD_BASE::setup_sound_sink(QString device_name, int rate, int samples, int&
 		{
 			std::lock_guard<std::recursive_timed_mutex> _locker(m_sound_sink_mutex);
 			m_sound_initialized = false;
+			m_sound_sink_started = false;
+			m_sound_sink_io = nullptr;
+			m_sound_sink_empty = true; // OK?
+			m_sound_sink_suspended = false; // OK?
+			
+			if(m_sound_sink.get() != nullptr) {
+				std::shared_ptr<AudioSink> _drv = m_sound_sink;
+				_drv->reset();
+				while(_drv->state() != QAudio::StoppedState) {
+					QThread::msleep(5);
+				}
+			}
 			_fmt.setSampleRate(presented_rate);
 			m_sound_sink.reset(new AudioSink(_sink_dev, _fmt));
 			if(m_sound_sink.get() != nullptr) {
 				m_sound_sink->setBufferSize((((size_t)presented_samples) * 2 * sizeof(int16_t)) * 2);
-				connect(m_sound_sink.get(), SIGNAL(stateChanged(QAudio::State)), this, SLOT(do_sound_output_state_changed(QAudio::State)));
+				connect(m_sound_sink.get(), SIGNAL(stateChanged(QAudio::State)), this, SLOT(do_sound_output_state_changed(QAudio::State)), Qt::DirectConnection);
 				connect(this, SIGNAL(sig_sound_sink_finished()), m_sound_sink.get(), SLOT(deleteLater()));
 				connect(this, SIGNAL(destroyed()), m_sound_sink.get(), SLOT(deleteLater()));
 				m_sound_default_sink_name = device_name;
@@ -850,7 +827,6 @@ bool OSD_BASE::setup_sound_sink(QString device_name, int rate, int samples, int&
 				presented_rate = 48000;
 				presented_samples = (int)((double)presented_rate * 0.1 + 0.5); // 100mSec
 				m_sound_sink_io = nullptr;
-				m_sound_sink_started = false;
 				m_sound_default_sink_name = device_name;
 				//m_sound_default_sink_name.clear();
 			}
@@ -899,7 +875,6 @@ void OSD_BASE::do_set_host_sound_output_device(QString device_name)
 	int prate = rate;
 	int psamples = samples;
 	// ToDo: Need conversion.
-//	stop_sound();
 	found = setup_sound_sink(device_name, rate, samples, prate, psamples, false);
 	{
 		std::lock_guard<std::recursive_timed_mutex> _locker(m_sound_sink_mutex);
@@ -915,14 +890,15 @@ void OSD_BASE::do_set_host_sound_output_device(QString device_name)
 		std::shared_ptr<AudioSink> _drv = m_sound_sink;
 		if(_drv.get() != nullptr) {
 			if((_drv->state() == QAudio::StoppedState) || (m_sound_sink_io == nullptr)) {
+				_drv->reset();
 				if(_drv->state() != QAudio::StoppedState) {
 					_drv->stop();
 				}
-				if(m_sound_sink_io != nullptr) {
-					if(m_sound_sink_io->isOpen()) {
-						m_sound_sink_io->close();
-					}
-				}
+				//if(m_sound_sink_io != nullptr) {
+				//	if(m_sound_sink_io->isOpen()) {
+				//		m_sound_sink_io->close();
+				//	}
+				//}
 				m_sound_sink_io = _drv->start(); // GO!
 				if(m_sound_sink_io != nullptr) {
 					m_sound_initialized = true;
@@ -1061,13 +1037,11 @@ void OSD_BASE::stop_sound()
 	std::shared_ptr<AudioSink>   sink_drv;
 	sink_drv = m_sound_sink;
 	if(sink_drv.get() != nullptr) {
-		sink_drv->stop();
-		//sink_drv->reset();
+		if(sink_drv->state() != QAudio::StoppedState) {
+			sink_drv->stop();
+			sink_drv->reset();
+		}
 	}
-	if(m_sound_sink_io != nullptr) {
-		m_sound_sink_io->close();
-	}
-	m_sound_sink_io = nullptr;
 	m_sound_sink_started = false;
 	m_sound_sink_empty = true; // OK?
 	m_sound_sink_suspended = false; // OK?

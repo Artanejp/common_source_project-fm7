@@ -148,37 +148,37 @@ bool Ui_MainWindow::LaunchEmuThread(std::shared_ptr<EmuThreadClassBase> m)
 	
 	connect(hRunEmu.get(), SIGNAL(message_changed(QString)), this, SLOT(message_status_bar(QString)), Qt::QueuedConnection);
 	connect(hRunEmu.get(), SIGNAL(sig_is_enable_mouse(bool)), this, SLOT(do_set_mouse_enable(bool)));
-	connect(glv, SIGNAL(sig_key_down(uint32_t, uint32_t, bool)), hRunEmu.get(), SLOT(do_key_down(uint32_t, uint32_t, bool)));
-	connect(glv, SIGNAL(sig_key_up(uint32_t, uint32_t)),hRunEmu.get(), SLOT(do_key_up(uint32_t, uint32_t)));
+	connect(glv, SIGNAL(sig_key_down(uint32_t, uint32_t, bool)), hRunEmu.get(), SLOT(do_key_down(uint32_t, uint32_t, bool)), Qt::DirectConnection);
+	connect(glv, SIGNAL(sig_key_up(uint32_t, uint32_t)),hRunEmu.get(), SLOT(do_key_up(uint32_t, uint32_t)), Qt::DirectConnection);
 	connect(this, SIGNAL(sig_quit_widgets()), glv, SLOT(do_stop_run_vm()));
 
 	if(actionGroup_SetFixedCpu != nullptr) {
 		QList<QAction*> _setFixedCpu = actionGroup_SetFixedCpu->actions();
 		for(auto _p = _setFixedCpu.begin(); _p != _setFixedCpu.end(); ++_p) {
 			connect((*_p), SIGNAL(triggered()),
-					hRunEmu.get(), SLOT(do_set_emu_thread_to_fixed_cpu_from_action()));
+					hRunEmu.get(), SLOT(do_set_emu_thread_to_fixed_cpu_from_action()), Qt::DirectConnection);
 		}
 	}
-	connect(this, SIGNAL(sig_vm_reset()), hRunEmu.get(), SLOT(do_reset()));
+	connect(this, SIGNAL(sig_vm_reset()), hRunEmu.get(), SLOT(do_reset()), Qt::DirectConnection);
 
 	
 	for(auto _p = actionSpecial_Reset.begin(); _p != actionSpecial_Reset.end(); ++_p) {
 		if((*_p) != nullptr) {
-			connect((*_p), SIGNAL(triggered()), hRunEmu.get(), SLOT(do_special_reset()));
+			connect((*_p), SIGNAL(triggered()), hRunEmu.get(), SLOT(do_special_reset()), Qt::DirectConnection);
 		}
 	}
-	connect(this, SIGNAL(sig_emu_update_config()), hRunEmu.get(), SLOT(do_update_config()));
-	connect(this, SIGNAL(sig_emu_update_volume_level(int, int)), hRunEmu.get(), SLOT(do_update_volume_level(int, int)));
-	connect(this, SIGNAL(sig_emu_update_volume_balance(int, int)), hRunEmu.get(), SLOT(do_update_volume_balance(int, int)));
-	connect(this, SIGNAL(sig_emu_start_rec_sound()), hRunEmu.get(), SLOT(do_start_record_sound()));
-	connect(this, SIGNAL(sig_emu_stop_rec_sound()), hRunEmu.get(), SLOT(do_stop_record_sound()));
-	connect(this, SIGNAL(sig_emu_set_display_size(int, int, int, int)), hRunEmu.get(), SLOT(do_set_display_size(int, int, int, int)));
-	connect(this, SIGNAL(sig_emu_thread_to_fixed_cpu(int)), hRunEmu.get(), SLOT(do_set_emu_thread_to_fixed_cpu(int)));
+	connect(this, SIGNAL(sig_emu_update_config()), hRunEmu.get(), SLOT(do_update_config()), Qt::DirectConnection);
+	connect(this, SIGNAL(sig_emu_update_volume_level(int, int)), hRunEmu.get(), SLOT(do_update_volume_level(int, int)), Qt::DirectConnection);
+	connect(this, SIGNAL(sig_emu_update_volume_balance(int, int)), hRunEmu.get(), SLOT(do_update_volume_balance(int, int)), Qt::DirectConnection);
+	connect(this, SIGNAL(sig_emu_start_rec_sound()), hRunEmu.get(), SLOT(do_start_record_sound()), Qt::DirectConnection);
+	connect(this, SIGNAL(sig_emu_stop_rec_sound()), hRunEmu.get(), SLOT(do_stop_record_sound()), Qt::DirectConnection);
+	connect(this, SIGNAL(sig_emu_set_display_size(int, int, int, int)), hRunEmu.get(), SLOT(do_set_display_size(int, int, int, int)), Qt::DirectConnection);
+	connect(this, SIGNAL(sig_emu_thread_to_fixed_cpu(int)), hRunEmu.get(), SLOT(do_set_emu_thread_to_fixed_cpu(int)), Qt::DirectConnection);
 
 	if(using_flags->is_use_state()) {
 		for(int i = 0; i < 10; i++) {
-			connect(actionLoad_State[i], SIGNAL(triggered()), hRunEmu.get(), SLOT(do_load_state())); // OK?
-			connect(actionSave_State[i], SIGNAL(triggered()), hRunEmu.get(), SLOT(do_save_state())); // OK?
+			connect(actionLoad_State[i], SIGNAL(triggered()), hRunEmu.get(), SLOT(do_load_state()), Qt::DirectConnection); // OK?
+			connect(actionSave_State[i], SIGNAL(triggered()), hRunEmu.get(), SLOT(do_save_state()), Qt::DirectConnection); // OK?
 		}
 	}
 #if defined(USE_FLOPPY_DISK)
@@ -187,10 +187,10 @@ bool Ui_MainWindow::LaunchEmuThread(std::shared_ptr<EmuThreadClassBase> m)
 //			Qt::QueuedConnection);
 	connect(this, SIGNAL(sig_open_floppy_disk(int, QString, int)),
 			hRunEmu.get(), SLOT(do_open_floppy_disk(int, QString, int)),
-			Qt::QueuedConnection);
+			Qt::DirectConnection);
 	connect(this, SIGNAL(sig_close_floppy_disk_ui(int)),
 			hRunEmu.get(), SLOT(do_close_floppy_disk_ui(int)),
-		Qt::QueuedConnection);
+		Qt::DirectConnection);
 	//connect(hRunEmu.get(), SIGNAL(sig_change_osd_fd(int, QString)), this, SLOT(do_change_osd_fd(int, QString)));
 
 	// ToDo: eject from EMU_THREAD:: .
@@ -223,7 +223,7 @@ bool Ui_MainWindow::LaunchEmuThread(std::shared_ptr<EmuThreadClassBase> m)
 			menu_fds[ii]->connect_via_emu_thread(hRunEmu.get());
 			connect(menu_fds[ii], SIGNAL(sig_set_inner_slot(int, int)),
 					hRunEmu.get(), SLOT(do_select_floppy_disk_d88(int, int)),
-					Qt::QueuedConnection);
+					Qt::DirectConnection);
 		}
 	}
 #endif
@@ -238,10 +238,10 @@ bool Ui_MainWindow::LaunchEmuThread(std::shared_ptr<EmuThreadClassBase> m)
 	}
 	connect(this, SIGNAL(sig_open_hard_disk(int, QString)),
 			hRunEmu.get(), SLOT(do_open_hard_disk(int, QString)),
-			Qt::QueuedConnection);
+			Qt::DirectConnection);
 //	connect(this, SIGNAL(sig_close_hard_disk_ui(int)),
 //			hRunEmu.get(), SLOT(do_close_hard_disk_ui(int)),
-//			Qt::QueuedConnection);
+//			Qt::DirectConnection);
 
 	connect(p_osd, SIGNAL(sig_ui_hard_disk_insert_history(int, QString)),
 					 this, SLOT(do_ui_hard_disk_insert_history(int, QString)),
@@ -260,8 +260,8 @@ bool Ui_MainWindow::LaunchEmuThread(std::shared_ptr<EmuThreadClassBase> m)
 			mp->connect_via_emu_thread(hRunEmu.get());
 		}
 	}
-	connect(this, SIGNAL(sig_play_tape(int, QString)), hRunEmu.get(), SLOT(do_play_tape(int, QString)));
-	connect(this, SIGNAL(sig_rec_tape(int, QString)),  hRunEmu.get(), SLOT(do_rec_tape(int, QString)));
+	connect(this, SIGNAL(sig_play_tape(int, QString)), hRunEmu.get(), SLOT(do_play_tape(int, QString)), Qt::DirectConnection);
+	connect(this, SIGNAL(sig_rec_tape(int, QString)),  hRunEmu.get(), SLOT(do_rec_tape(int, QString)), Qt::DirectConnection);
 
 	connect(p_osd, SIGNAL(sig_ui_tape_play_insert_history(int, QString)),
 					 this, SLOT(do_ui_tape_play_insert_history(int, QString)),
@@ -288,20 +288,20 @@ bool Ui_MainWindow::LaunchEmuThread(std::shared_ptr<EmuThreadClassBase> m)
 
 	connect(this, SIGNAL(sig_write_protect_quick_disk(int, bool)),
 			hRunEmu.get(), SLOT(do_write_protect_quick_disk(int, bool)),
-			Qt::QueuedConnection);
+			Qt::DirectConnection);
 	connect(this, SIGNAL(sig_open_quick_disk(int, QString)),
 			hRunEmu.get(), SLOT(do_open_quick_disk(int, QString)),
-			Qt::QueuedConnection);
+			Qt::DirectConnection);
 	connect(this, SIGNAL(sig_close_quick_disk_ui(int)),
 			hRunEmu.get(), SLOT(do_close_quick_disk_ui(int)),
-		Qt::QueuedConnection);
+			Qt::DirectConnection);
 
 	connect(p_osd, SIGNAL(sig_ui_quick_disk_write_protect(int, quint64)),
 			this, SLOT(do_ui_quick_disk_write_protect(int, quint64)),
 			Qt::QueuedConnection);
 	connect(p_osd, SIGNAL(sig_ui_quick_disk_insert_history(int, QString)),
-					 this, SLOT(do_ui_quick_disk_insert_history(int, QString)),
-					 Qt::QueuedConnection);
+			this, SLOT(do_ui_quick_disk_insert_history(int, QString)),
+			Qt::QueuedConnection);
 	connect(p_osd, SIGNAL(sig_ui_quick_disk_close(int)),
 			this, SLOT(do_ui_eject_quick_disk(int)),
 			Qt::QueuedConnection);
@@ -316,8 +316,8 @@ bool Ui_MainWindow::LaunchEmuThread(std::shared_ptr<EmuThreadClassBase> m)
 			mp->connect_via_emu_thread(hRunEmu.get());
 		}
 	}
-	connect(this, SIGNAL(sig_open_cartridge(int, QString)), hRunEmu.get(), SLOT(do_open_cartridge(int, QString)));
-	connect(this, SIGNAL(sig_eject_cartridge_ui(int)), hRunEmu.get(), SLOT(do_close_cartridge_ui(int)));
+	connect(this, SIGNAL(sig_open_cartridge(int, QString)), hRunEmu.get(), SLOT(do_open_cartridge(int, QString)), Qt::DirectConnection);
+	connect(this, SIGNAL(sig_eject_cartridge_ui(int)), hRunEmu.get(), SLOT(do_close_cartridge_ui(int)), Qt::DirectConnection);
 
 	connect(p_osd, SIGNAL(sig_ui_cartridge_insert_history(int, QString)),
 					 this, SLOT(do_ui_cartridge_insert_history(int, QString)),
@@ -337,10 +337,10 @@ bool Ui_MainWindow::LaunchEmuThread(std::shared_ptr<EmuThreadClassBase> m)
 	}
 	connect(this, SIGNAL(sig_open_compact_disc(int, QString)),
 			hRunEmu.get(), SLOT(do_open_compact_disc(int, QString)),
-			Qt::QueuedConnection);
+			Qt::DirectConnection);
 	connect(this, SIGNAL(sig_eject_compact_disc_ui(int)),
 			hRunEmu.get(), SLOT(do_eject_compact_disc_ui(int)),
-			Qt::QueuedConnection);
+			Qt::DirectConnection);
 
 	connect(p_osd, SIGNAL(sig_ui_compact_disc_insert_history(int, QString)),
 					 this, SLOT(do_ui_compact_disc_insert_history(int, QString)),
@@ -360,10 +360,10 @@ bool Ui_MainWindow::LaunchEmuThread(std::shared_ptr<EmuThreadClassBase> m)
 	}
 	connect(this, SIGNAL(sig_open_laser_disc(int, QString)),
 			hRunEmu.get(), SLOT(do_open_laser_disc(int, QString)),
-			Qt::QueuedConnection);
+			Qt::DirectConnection);
 	connect(this, SIGNAL(sig_close_laser_disc_ui(int)),
 			hRunEmu.get(), SLOT(do_close_laser_disc_ui(int)),
-			Qt::QueuedConnection);
+			Qt::DirectConnection);
 
 	connect(p_osd, SIGNAL(sig_ui_laser_disc_insert_history(int, QString)),
 					 this, SLOT(do_ui_laser_disc_insert_history(int, QString)),
@@ -375,8 +375,8 @@ bool Ui_MainWindow::LaunchEmuThread(std::shared_ptr<EmuThreadClassBase> m)
 	// ToDo: multiple LDs
 #endif
 #if defined(USE_BINARY_FILE)
-	connect(this, SIGNAL(sig_load_binary(int, QString)), hRunEmu.get(), SLOT(do_load_binary(int, QString)));
-	connect(this, SIGNAL(sig_save_binary(int, QString)), hRunEmu.get(), SLOT(do_save_binary(int, QString)));
+	connect(this, SIGNAL(sig_load_binary(int, QString)), hRunEmu.get(), SLOT(do_load_binary(int, QString)), Qt::DirectConnection);
+	connect(this, SIGNAL(sig_save_binary(int, QString)), hRunEmu.get(), SLOT(do_save_binary(int, QString)), Qt::DirectConnection);
 #endif
 #if defined(USE_BUBBLE)
 	for(int ii = 0; ii < USE_BUBBLE; ii++) {
@@ -387,15 +387,15 @@ bool Ui_MainWindow::LaunchEmuThread(std::shared_ptr<EmuThreadClassBase> m)
 			mp->connect_via_emu_thread(hRunEmu.get());
 			connect(mp, SIGNAL(sig_set_inner_slot(int, int)),
 					hRunEmu.get(), SLOT(do_select_bubble_casette_b77(int, int)),
-					Qt::QueuedConnection);
+					Qt::DirectConnection);
 		}
 	}
 	connect(this, SIGNAL(sig_open_bubble(int, QString, int)),
 			hRunEmu.get(), SLOT(do_open_bubble_casette(int, QString, int)),
-			Qt::QueuedConnection);
+			Qt::DirectConnection);
 	connect(this, SIGNAL(sig_close_bubble_ui(int)),
 			hRunEmu.get(), SLOT(do_close_bubble_casette_ui(int)),
-			Qt::QueuedConnection);
+			Qt::DirectConnection);
 
 	connect(p_osd, SIGNAL(sig_ui_bubble_insert_history(int, QString, quint64)),
 			this, SLOT(do_ui_bubble_insert_history(int, QString, quint64)),
@@ -427,9 +427,9 @@ bool Ui_MainWindow::LaunchEmuThread(std::shared_ptr<EmuThreadClassBase> m)
 	connect(hRunEmu.get(), SIGNAL(sig_force_redraw_leds()), this, SLOT(do_force_redraw_leds()), Qt::QueuedConnection);
 #endif
 #ifdef USE_AUTO_KEY
-	connect(this, SIGNAL(sig_start_auto_key(QString)), hRunEmu.get(), SLOT(do_start_auto_key(QString)), Qt::QueuedConnection);
-	connect(this, SIGNAL(sig_stop_auto_key()), hRunEmu.get(), SLOT(do_stop_auto_key()), Qt::QueuedConnection);
-	connect(this, SIGNAL(sig_set_roma_kana(bool)), hRunEmu.get(), SLOT(do_set_roma_kana(bool)), Qt::QueuedConnection);
+	connect(this, SIGNAL(sig_start_auto_key(QString)), hRunEmu.get(), SLOT(do_start_auto_key(QString)), Qt::DirectConnection);
+	connect(this, SIGNAL(sig_stop_auto_key()), hRunEmu.get(), SLOT(do_stop_auto_key()), Qt::DirectConnection);
+	connect(this, SIGNAL(sig_set_roma_kana(bool)), hRunEmu.get(), SLOT(do_set_roma_kana(bool)), Qt::DirectConnection);
 #endif
 
 	info_log("EmuThread : Start.");
@@ -461,16 +461,16 @@ bool Ui_MainWindow::LaunchEmuThread(std::shared_ptr<EmuThreadClassBase> m)
 	connect(hDrawEmu.get(), SIGNAL(finished()), hDrawEmu.get(), SLOT(deleteLater()));
 
 	connect(hRunEmu.get(), SIGNAL(window_title_changed(QString)), this, SLOT(do_set_window_title(QString)), Qt::QueuedConnection);
-	connect(this, SIGNAL(sig_quit_emu_thread()), hRunEmu.get(), SLOT(doExit()), Qt::QueuedConnection);
+	connect(this, SIGNAL(sig_quit_emu_thread()), hRunEmu.get(), SLOT(doExit()), Qt::DirectConnection);
 	connect(hRunEmu.get(), SIGNAL(sig_mouse_enable(bool)),
 			this, SLOT(do_set_mouse_enable(bool)), Qt::QueuedConnection);
 
 	connect(glv, SIGNAL(sig_notify_move_mouse(double, double, double, double)),
-			hRunEmu.get(), SLOT(do_move_mouse(double, double, double, double)), Qt::QueuedConnection);
+			hRunEmu.get(), SLOT(do_move_mouse(double, double, double, double)), Qt::DirectConnection);
 	connect(glv, SIGNAL(do_notify_button_pressed(Qt::MouseButton)),
-	        hRunEmu.get(), SLOT(do_press_button_mouse(Qt::MouseButton)));
+	        hRunEmu.get(), SLOT(do_press_button_mouse(Qt::MouseButton)), Qt::DirectConnection);
 	connect(glv, SIGNAL(do_notify_button_released(Qt::MouseButton)),
-			hRunEmu.get(), SLOT(do_release_button_mouse(Qt::MouseButton)));
+			hRunEmu.get(), SLOT(do_release_button_mouse(Qt::MouseButton)), Qt::DirectConnection);
 
 	connect(actionCapture_Screen, SIGNAL(triggered()), glv, SLOT(do_save_frame_screen()));
 
@@ -499,8 +499,8 @@ bool Ui_MainWindow::LaunchEmuThread(std::shared_ptr<EmuThreadClassBase> m)
 
 	// SAVING MOVIES
 //	connect(this, SIGNAL(sig_start_saving_movie()),	hRunEmu.get(), SLOT(do_start_record_video()));
-	connect(actionStart_Record_Movie, SIGNAL(triggered()), hRunEmu.get(), SLOT(do_start_record_video()));
-	connect(actionStop_Record_Movie, SIGNAL(triggered()), hRunEmu.get(), SLOT(do_stop_record_video()));
+	connect(actionStart_Record_Movie, SIGNAL(triggered()), hRunEmu.get(), SLOT(do_start_record_video()), Qt::DirectConnection);
+	connect(actionStop_Record_Movie, SIGNAL(triggered()), hRunEmu.get(), SLOT(do_stop_record_video()), Qt::DirectConnection);
 
 	connect(hSaveMovieThread, SIGNAL(sig_set_state_saving_movie(bool)), this, SLOT(do_set_state_saving_movie(bool)));
 
@@ -537,19 +537,19 @@ bool Ui_MainWindow::LaunchEmuThread(std::shared_ptr<EmuThreadClassBase> m)
 	connect((OSD*)p_osd, SIGNAL(sig_enable_mouse()), glv, SLOT(do_enable_mouse()));
 	connect((OSD*)p_osd, SIGNAL(sig_disable_mouse()), glv, SLOT(do_disable_mouse()));
 
-	connect(this, SIGNAL(sig_unblock_task()), hRunEmu.get(), SLOT(do_unblock()));
-	connect(this, SIGNAL(sig_block_task()), hRunEmu.get(), SLOT(do_block()));
+	connect(this, SIGNAL(sig_unblock_task()), hRunEmu.get(), SLOT(do_unblock()), Qt::DirectConnection);
+	connect(this, SIGNAL(sig_block_task()), hRunEmu.get(), SLOT(do_block()), Qt::DirectConnection);
 	
-	connect(this, SIGNAL(sig_start_emu_thread(QThread::Priority)), hRunEmu.get(), SLOT(do_start(QThread::Priority)));
-	connect(this, SIGNAL(sig_start_draw_thread(QThread::Priority)), hDrawEmu.get(), SLOT(start(QThread::Priority)));
+	connect(this, SIGNAL(sig_start_emu_thread(QThread::Priority)), hRunEmu.get(), SLOT(do_start(QThread::Priority)), Qt::DirectConnection);
+	connect(this, SIGNAL(sig_start_draw_thread(QThread::Priority)), hDrawEmu.get(), SLOT(start(QThread::Priority)), Qt::DirectConnection);
 	
-	connect(this, SIGNAL(sig_set_priority_emu_thread(QThread::Priority)), hRunEmu.get(), SLOT(do_set_priority(QThread::Priority)));
-	connect(this, SIGNAL(sig_set_priority_draw_thread(QThread::Priority)), hDrawEmu.get(), SLOT(do_set_priority(QThread::Priority)));
+	connect(this, SIGNAL(sig_set_priority_emu_thread(QThread::Priority)), hRunEmu.get(), SLOT(do_set_priority(QThread::Priority)), Qt::DirectConnection);
+	connect(this, SIGNAL(sig_set_priority_draw_thread(QThread::Priority)), hDrawEmu.get(), SLOT(do_set_priority(QThread::Priority)), Qt::DirectConnection);
 
 	connect(hRunEmu.get(), SIGNAL(sig_draw_thread(bool)), hDrawEmu.get(), SLOT(do_draw(bool)), Qt::DirectConnection);
 	connect(hRunEmu.get(), SIGNAL(sig_set_draw_fps(double)), hDrawEmu.get(), SLOT(do_set_frames_per_second(double)), Qt::DirectConnection);
 	connect(hRunEmu.get(), SIGNAL(sig_quit_draw_thread()), hDrawEmu.get(), SLOT(do_exit_draw_thread()), Qt::DirectConnection);
-	connect(hDrawEmu.get(), SIGNAL(sig_draw_frames(int)), hRunEmu.get(), SLOT(do_print_framerate(int)));
+	connect(hDrawEmu.get(), SIGNAL(sig_draw_frames(int)), hRunEmu.get(), SLOT(do_print_framerate(int)), Qt::DirectConnection);
 	
 //	this->set_screen_aspect(config.window_stretch_type);
 	emit sig_movie_set_width(SCREEN_WIDTH);
@@ -686,9 +686,8 @@ void Ui_MainWindow::OnMainWindowClosed(void)
 	}
 	emit sig_quit_draw_thread();
 	emit sig_quit_joy_thread();
-	emit sig_quit_emu_thread();
-
 	emit sig_quit_movie_thread();
+	emit sig_quit_emu_thread();
 	emit sig_quit_widgets();
 	//emit sig_quit_housekeeper();
 
@@ -702,40 +701,19 @@ void Ui_MainWindow::OnMainWindowClosed(void)
 		hSaveMovieThread = NULL;
 	}
 
-	int waitcount = 0;
+	OnCloseDebugger();
 	if(hRunEmu.get() != nullptr) {
-		OnCloseDebugger();
-		if(hRunEmu->get_emu() != nullptr) {
-			OSD* op = (OSD*)(hRunEmu->get_emu()->get_osd());
-			if(op != nullptr) {
-				op->setParent(this);
-				op->moveToThread(this->thread());
-			}
-		}
-		while(hRunEmu->isRunning()) {
-			if(waitcount >= 20) { // Wait 2Sec.
-				hRunEmu->terminate();
-				break;
-			}
-			QThread::msleep(100);
-			waitcount++;
-		}
-		
-#if 0
-		save_config(create_local_path(_T("%s.ini"), _T(CONFIG_NAME)));
-#else
-		{
-			char tmps[128] = {0};
-			std::string localstr;
-			//snprintf(tmps, sizeof(tmps), _T("%s.ini"), _T(CONFIG_NAME));
-			my_stprintf_s(tmps, sizeof(tmps) - 1, _T("%s.ini"), _T(CONFIG_NAME));
-			localstr = tmps;
-			localstr = cpp_confdir + localstr;
-			save_config(localstr.c_str());
-		}
-#endif
+		hRunEmu->wait();
 	}
-	
+	{
+		char tmps[128] = {0};
+		std::string localstr;
+		//snprintf(tmps, sizeof(tmps), _T("%s.ini"), _T(CONFIG_NAME));
+		my_stprintf_s(tmps, sizeof(tmps) - 1, _T("%s.ini"), _T(CONFIG_NAME));
+		localstr = tmps;
+		localstr = cpp_confdir + localstr;
+		save_config(localstr.c_str());
+	}
 #if defined(USE_JOYSTICK)
 //	if(hRunJoy != nullptr) {
 //		if(!(hRunJoy->wait(1000))) {
@@ -1433,6 +1411,7 @@ int MainLoop(int argc, char *argv[])
 	p_osd->update_keyname_table();
 
 	QObject::connect(rMainWindow, SIGNAL(sig_notify_power_off()), hRunEmu_Real.get(), SLOT(do_notify_power_off()), Qt::QueuedConnection);
+	QObject::connect(hRunEmu_Real.get(), SIGNAL(finished()), hRunEmu_Real.get(), SLOT(deleteLater()));
 
 	GLDrawClass *pgl = rMainWindow->getGraphicsView();
 	pgl->do_set_texture_size(NULL, -1, -1);  // It's very ugly workaround (;_;) 20191028 K.Ohta
@@ -1459,6 +1438,7 @@ int MainLoop(int argc, char *argv[])
 	rMainWindow->do_unblock_task();
 	rMainWindow->do_start_draw_thread();
 	GuiMain->exec();
+
 	return 0;
 }
 

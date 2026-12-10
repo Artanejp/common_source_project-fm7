@@ -41,21 +41,21 @@ void Menu_CMTClass::connect_via_emu_thread(EmuThreadClassBase *p)
 {
 	if(p == nullptr) return;
 
-	connect(action_eject, SIGNAL(triggered()), p, SLOT(do_close_tape()), Qt::QueuedConnection);
+	connect(action_eject, SIGNAL(triggered()), p, SLOT(do_close_tape()), Qt::DirectConnection);
 
-	connect(action_play_start, SIGNAL(triggered()), p, SLOT(do_cmt_push_play()), Qt::QueuedConnection);
-	connect(action_play_stop, SIGNAL(triggered()), p, SLOT(do_cmt_push_stop()), Qt::QueuedConnection);
-	connect(action_fast_forward, SIGNAL(triggered()), p, SLOT(do_cmt_push_fast_forward()), Qt::QueuedConnection);
-	connect(action_fast_rewind, SIGNAL(triggered()), p, SLOT(do_cmt_push_fast_rewind()), Qt::QueuedConnection);
-	connect(action_apss_forward, SIGNAL(triggered()), p, SLOT(do_cmt_push_apss_forward()), Qt::QueuedConnection);
-	connect(action_apss_rewind, SIGNAL(triggered()), p, SLOT(do_cmt_push_apss_rewind()), Qt::QueuedConnection);
-	connect(action_wave_shaper, SIGNAL(toggled(bool)), p, SLOT(do_cmt_wave_shaper(bool)), Qt::QueuedConnection);
+	connect(action_play_start, SIGNAL(triggered()), p, SLOT(do_cmt_push_play()), Qt::DirectConnection);
+	connect(action_play_stop, SIGNAL(triggered()), p, SLOT(do_cmt_push_stop()), Qt::DirectConnection);
+	connect(action_fast_forward, SIGNAL(triggered()), p, SLOT(do_cmt_push_fast_forward()), Qt::DirectConnection);
+	connect(action_fast_rewind, SIGNAL(triggered()), p, SLOT(do_cmt_push_fast_rewind()), Qt::DirectConnection);
+	connect(action_apss_forward, SIGNAL(triggered()), p, SLOT(do_cmt_push_apss_forward()), Qt::DirectConnection);
+	connect(action_apss_rewind, SIGNAL(triggered()), p, SLOT(do_cmt_push_apss_rewind()), Qt::DirectConnection);
+	connect(action_wave_shaper, SIGNAL(toggled(bool)), p, SLOT(do_cmt_wave_shaper(bool)), Qt::DirectConnection);
 
 	if(using_flags->is_machine_cmt_mz_series()) {
 		if(action_direct_load_mzt != nullptr) {
 			connect(action_direct_load_mzt, SIGNAL(toggled(bool)),
 					p, SLOT(do_cmt_direct_load_from_mzt(bool)),
-					Qt::QueuedConnection);
+					Qt::DirectConnection);
 		}
 	}
 }
