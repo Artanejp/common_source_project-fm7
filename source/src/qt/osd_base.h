@@ -80,6 +80,8 @@ class USING_FLAGS;
 class CSP_logger;
 
 class QOpenGLContext;
+class QByteArray;
+class QDataStream;
 
 #if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
 #include <QAudioDevice>
@@ -343,8 +345,8 @@ protected:
 	QString m_sound_default_sink_name;
 	QString m_sound_default_source_name;
 	
-	std::shared_ptr<AudioSink>   m_sound_sink;
-	std::shared_ptr<AudioSource> m_sound_source;
+	AudioSink   *m_sound_sink;
+	AudioSource *m_sound_source;
 	std::list<std::string> sound_output_devices_list;
 	std::list<std::string> sound_capture_devices_list;
 	
@@ -353,8 +355,11 @@ protected:
 	std::atomic<qint64>       m_sink_prev_processed_usec;
 	std::atomic<qint64>       m_source_prev_elapsed_usec;
 	std::atomic<qint64>       m_source_prev_processed_usec;
-	QIODevice* m_sound_sink_io;
-	QIODevice* m_sound_source_io;
+	QDataStream* m_sound_sink_io;
+	QDataStream* m_sound_source_io;
+	QByteArray* m_sound_sink_buf;
+	QByteArray* m_sound_source_buf;
+	
 	std::recursive_timed_mutex m_sound_sink_mutex;  // MUTEX for sound sink (pseudo file) I/O access.
 	std::recursive_timed_mutex m_sound_source_mutex; // MUTEX for sound source (pseudo file) I/O access.
 	std::atomic<int64_t> m_sound_vm_local_usec;

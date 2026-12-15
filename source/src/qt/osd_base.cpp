@@ -77,10 +77,12 @@ OSD_BASE::OSD_BASE(std::shared_ptr<USING_FLAGS> p, std::shared_ptr<CSP_Logger> l
 	rec_sound_fio = nullptr; // Must clear.
 	memset(sound_file_name, 0x00, sizeof(sound_file_name));
 	
-	m_sound_sink.reset();
-	m_sound_source.reset();
+	m_sound_sink = nullptr;
+	m_sound_source = nullptr;
 	m_sound_sink_io = nullptr;
 	m_sound_source_io = nullptr;
+	m_sound_sink_buf = nullptr;
+	m_sound_source_buf = nullptr;
 	
 	m_sound_sink_empty = false;
 	m_sound_sink_started = false;
