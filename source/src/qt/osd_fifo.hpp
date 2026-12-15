@@ -3,6 +3,12 @@
 #include <QIODevice>
 #include "../fifo.h"
 
+
+/* ToDo: 2026-12-16 K.O
+   共有FIFOとファイルI/Oは分離した方がいい感じがするなぁ(´・ω・｀)
+   なので、後で組み替える(´・ω・｀)
+   上がったらこのコメントも消す予定(´・ω・｀)
+*/
 QT_BEGIN_NAMESPACE
 
 class OSD_FIFO : public QIODevice {
@@ -265,4 +271,8 @@ protected:
 		}
 		return 0; // No Data.
 	}
-}
+};
+
+
+QT_END_NAMESPACE
+
