@@ -1,11 +1,12 @@
 message("* qt/avio")
 
-SET(THIS_LIB_VERSION 12.4.0)
+SET(THIS_LIB_VERSION 12.5.0)
 set(s_qt_avio_headers
 	csp_avio_basic.h
 	movie_saver.h
 	movie_loader.h
 	sound_loader.h
+	sound_fifo.h
 )
 
 set(s_qt_avio_srcs
@@ -14,6 +15,7 @@ set(s_qt_avio_srcs
 	  movie_saver_audio.cpp
 	  movie_saver_video.cpp
 	  movie_saver_fileio.cpp
+	  sound_fifo.cpp
 	  sound_loader.cpp
 )
 add_compile_definitions(__LIBAVIO_VERSION=\"libCSPavio.${THIS_LIB_VERSION}\")
