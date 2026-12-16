@@ -1377,12 +1377,18 @@ int MainLoop(int argc, char *argv[])
 	rMainWindow->setCoreApplication(GuiMain);
 	rMainWindow->getWindow()->show();
 	rMainWindow->retranselateUi_Depended_OSD();
-	
+
+	/*
+	 * ToDo: Put making Sound-Thread here.
+	 * - 20261217 K.O
+	 */
 //	QMetaObject::connectSlotsByName(rMainWindow);
 	std::shared_ptr<EmuThreadClassBase> hRunEmu_Real;
 	hRunEmu_Real.reset(new EmuThreadClass(rMainWindow, using_flags));
 	
 	hRunEmu_Real->setVirtualMediaList((const QMap<QString, QString>)virtualMediaList);
+	// ToDo: OSD Should re-construct, connection MUST be place within OSD_BASE:: .
+	// - 20261217 K.O
 	OSD_BASE* p_osd = hRunEmu_Real->get_emu()->get_osd();
 	QObject::connect((OSD*)p_osd, SIGNAL(sig_update_device_node_name(int, const _TCHAR *)),
 					 rMainWindow, SLOT(do_update_device_node_name(int, const _TCHAR *)));
