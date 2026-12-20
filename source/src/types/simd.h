@@ -19,7 +19,7 @@
 //      ARM , RIEC-V (with/without SIMD feature) and sny ARCHs.
 
 
-#define USE_SIMD_X86
+//#define USE_SIMD_X86
 #include "./simd_types.h"
 
 // Belows are using SIMD Everywhere.
