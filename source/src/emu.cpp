@@ -520,7 +520,7 @@ int EMU::run()
 	bool is_half;
 	bool is_driven_by_half = is_driven_by_half_of_frame();
 	// drive virtual machine
-	lock_vm();
+	//lock_vm();
 	is_half = vm->run();
 	if(!(is_half) || !(is_driven_by_half)) {
 		osd->update_sound(&extra_frames);
@@ -530,7 +530,7 @@ int EMU::run()
 			osd->add_extra_frames(extra_frames);
 		}
 	}
-	unlock_vm();
+	//unlock_vm();
 	return extra_frames;
 }
 
@@ -586,7 +586,7 @@ void EMU::reset()
 		// reinitialize virtual machine
 		osd->vm = nullptr;
 		delete vm;
-		lock_vm(); // Re-Lock after deleted VM ASAP. - 20260413 K.O
+		//lock_vm(); // Re-Lock after deleted VM ASAP. - 20260413 K.O -> Don't need 20261227 K.O
 		vm = nullptr;
 		vm = new VM(this);
  		osd->vm = vm;
@@ -4195,7 +4195,7 @@ bool EMU::load_state_tmp(const _TCHAR* file_path)
 					#endif
 					osd->vm = nullptr;
 					delete vm;
-					lock_vm(); // Re-Lock after deleted VM ASAP. - 20260413 K.O
+					//lock_vm(); // Re-Lock after deleted VM ASAP. - 20260413 K.O -> Don't need 20261227 K.O
 					vm = nullptr;
 					vm = new VM(this);
 					osd->vm = vm;
