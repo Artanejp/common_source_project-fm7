@@ -1,6 +1,8 @@
-#include "./soundfifo_base.h"
+#include "../../common.h"
+#include "./sound_fifo.h"
+#include <limits.h>
 
-SOUND_FIFO(size_t bytes, QObject *parent)
+SOUND_FIFO::SOUND_FIFO(size_t bytes, QObject *parent)
 	: QIODevice(parent)
 {
 	m_wptr = 0;
@@ -35,19 +37,19 @@ inline int SOUND_FIFO::check_size_limit(int& r)
 	__LIKELY_IF(r > INT_MAX) {
 		r = INT_MAX;
 	}
-	__UNLIKELY_IF(r >= (SIZE_MAX / 2)) {
-		r = (SIZE_MAX / 2) -1;
+	__UNLIKELY_IF(r >= (int)(SIZE_MAX / 2)) {
+		r = (int)((SIZE_MAX / 2) - 1);
 	}
 	return r;
 }
 
 inline size_t SOUND_FIFO::check_size_limit(size_t& r)
 {
-	__LIKELY_IF(r > INT_MAX) {
-		r = INT_MAX;
+	__LIKELY_IF(r > (size_t)INT_MAX) {
+		r = (size_t)INT_MAX;
 	}
 	__UNLIKELY_IF(r >= (SIZE_MAX / 2)) {
-		r = (SIZE_MAX / 2) -1;
+		r = (SIZE_MAX / 2) - 1;
 	}
 	return r;
 }
@@ -55,20 +57,20 @@ inline size_t SOUND_FIFO::check_size_limit(size_t& r)
 inline int SOUND_FIFO::check_size_limit(std::atomic<int>& r)
 {
 	int __rr = r.load();
-	__UNLIKELY_IF(__rr > INT_MAX) {
-		r = INT_MAX;
-		__rr = INT_MAX;
+	__UNLIKELY_IF(__rr > (int)INT_MAX) {
+		r = (int)INT_MAX;
+		__rr = (int)INT_MAX;
 	}
-	__UNLIKELY_IF(__rr >= (SIZE_MAX / 2)) {
-		r = (SIZE_MAX / 2) -1;
-		__rr = (SIZE_MAX / 2) -1;
+	__UNLIKELY_IF(__rr >= (int)(SIZE_MAX / 2)) {
+		r = (int)((SIZE_MAX / 2) - 1);
+		__rr = (int)((SIZE_MAX / 2) - 1);
 	}
 	return __rr;
 }
 
 qint64 SOUND_FIFO::readDataInternal(char *data, qint64 maxsize)
 {
-	if((m_buf.get() == nullptr) || (data == nullptr) || (maxsize <= 0) || !(m_is_read.load()) || (m_bufsize.load() <= 0)){
+	if((m_buf.get() == nullptr) || (data == nullptr) || (maxsize <= 0) || !(m_is_read) || (m_bufsize.load() <= 0)){
 		return -1; // Error.
 	}
 	if(m_remain.load() <= 0) {
@@ -76,7 +78,7 @@ qint64 SOUND_FIFO::readDataInternal(char *data, qint64 maxsize)
 		return 0; // NOOP
 	}
 	if(m_rptr.load() >= (size_t)(m_bufsize.load())) {  // ToDo: Don't assume as error? 20261217 K.O
-		m_rptr %= (size_t)(m_bufsize.load());
+		m_rptr = m_rptr.load() % (size_t)(m_bufsize.load());
 	}
 	int __remain = m_remain.load();
 	int __maxsize = (int)maxsize;
@@ -88,7 +90,7 @@ qint64 SOUND_FIFO::readDataInternal(char *data, qint64 maxsize)
 	}
 	
 	{
-		std::lock_guard<std::recursive_timed_mutex> _locker(m_mutex);
+		std::lock_guard<std::recursive_mutex> _locker(m_mutex);
 		std::shared_ptr<uint8_t> _ptr = m_buf;
 		uint8_t* _buf = _ptr.get();
 
@@ -125,7 +127,7 @@ qint64 SOUND_FIFO::readDataInternal(char *data, qint64 maxsize)
 				}
 			}
 			if(m_rptr.load() >= (size_t)(m_bufsize.load())) {
-				m_rptr %= (size_t)(m_bufsize.load());
+				m_rptr = m_rptr.load() % (size_t)(m_bufsize.load());
 			}
 			return (qint64)__count;
 		} else {
@@ -136,7 +138,7 @@ qint64 SOUND_FIFO::readDataInternal(char *data, qint64 maxsize)
 				m_remain = 0;
 			}
 			if(m_rptr.load() >= (size_t)(m_bufsize.load())) {
-				m_rptr %= (size_t)(m_bufsize.load());
+				m_rptr = m_rptr.load() % (size_t)(m_bufsize.load());
 			}
 			return (qint64)r_size;
 		}
@@ -144,16 +146,16 @@ qint64 SOUND_FIFO::readDataInternal(char *data, qint64 maxsize)
 	return 0; // No Data.
 }
 
-qint64 SOUND_FIFO::writeDataInternal(char *data, qint64 maxsize)
+qint64 SOUND_FIFO::writeDataInternal(const char *data, qint64 maxsize)
 {
-	if((m_buf.get() == nullptr) || (data == nullptr) || (maxsize <= 0) || !(m_is_write.load()) || (m_bufsize.load() <= 0)){
+	if((m_buf.get() == nullptr) || (data == nullptr) || (maxsize <= 0) || !(m_is_write) || (m_bufsize.load() <= 0)){
 		return -1; // Error.
 	}
 	if(m_remain.load() > (size_t)(m_bufsize.load())) { // Overflow
 		m_remain = (size_t)(m_bufsize.load());
 	}
 	if(m_wptr.load() >= (size_t)(m_bufsize.load())) {  // ToDo: Don't assume as error? 20261217 K.O
-		m_wptr %= (size_t)(m_bufsize.load());
+		m_wptr = m_wptr.load() % (size_t)(m_bufsize.load());
 	}
 	int __remain = m_remain.load();
 	int __maxsize = (int)maxsize;
@@ -166,7 +168,7 @@ qint64 SOUND_FIFO::writeDataInternal(char *data, qint64 maxsize)
 		return 0; // NOP
 	}
 	{
-		std::lock_guard<std::recursive_timed_mutex> _locker(m_mutex);
+		std::lock_guard<std::recursive_mutex> _locker(m_mutex);
 		std::shared_ptr<uint8_t> _ptr = m_buf;
 		uint8_t* _buf = _ptr.get();
 		size_t w_size = (size_t)(m_bufsize.load() - __remain);
@@ -199,12 +201,12 @@ qint64 SOUND_FIFO::writeDataInternal(char *data, qint64 maxsize)
 					w_size2 = m_bufsize.load() - __remain;
 				}
 				if(w_size2 > 0) {
-					memcpy(&(_buf[__size1]), &(data[0]), w_size2);
+					memcpy(&(_buf[0]), &(data[__size1]), w_size2);
 					__count += w_size2;
 					m_wptr += w_size2;
 					__remain += w_size2;
 					if(m_wptr.load() >= (size_t)(m_bufsize.load())) {
-						m_wptr %= (size_t)(m_bufsize.load());
+						m_wptr = m_wptr.load() % (size_t)(m_bufsize.load());
 					}
 					if(__remain > m_bufsize.load()) {
 						__remain = m_bufsize.load();
@@ -224,7 +226,7 @@ qint64 SOUND_FIFO::writeDataInternal(char *data, qint64 maxsize)
 				__remain = m_bufsize.load();
 			}
 			if(m_wptr.load() >= (size_t)(m_bufsize.load())) {
-				m_wptr %= (size_t)(m_bufsize.load());
+				m_wptr = m_wptr.load() % (size_t)(m_bufsize.load());
 			}
 			m_remain = __remain;
 			return (qint64)w_size;
@@ -243,7 +245,7 @@ int SOUND_FIFO::setLocalBuffer(uint8_t *buf, size_t bufsize, bool force_replace)
 		return -1; // Unable to replace.
 	}
 	bool be_replace = false;
-	std::lock_guard<std::recursive_timed_mutex> _locker(m_mutex);
+	std::lock_guard<std::recursive_mutex> _locker(m_mutex);
 	if((m_buf.get() != nullptr) || (m_bufsize.load() > 0)) {
 		be_replace = force_replace;
 	} else {
@@ -262,7 +264,7 @@ int SOUND_FIFO::reallocBuffer(size_t bufsize)
 {
 	check_size_limit(bufsize);
 	if(bufsize > 0) {
-		std::lock_guard<std::recursive_timed_mutex> _locker(m_mutex);
+		std::lock_guard<std::recursive_mutex> _locker(m_mutex);
 		m_buf.reset(new uint8_t[bufsize]);
 		if(m_buf.get() == nullptr) {
 			m_bufsize = 0;
@@ -284,7 +286,7 @@ int SOUND_FIFO::reallocBuffer(size_t bufsize)
  * Inherited protected functions.
  */
 
-bool SOUND_FIFO::atEnd()
+bool SOUND_FIFO::atEnd() const 
 {
 	if((m_buf.get() == nullptr) || !(b_is_opened()) || !(isOpen())){
 		return true;
@@ -292,7 +294,7 @@ bool SOUND_FIFO::atEnd()
 	return (m_remain.load() <= 0) ? true : false;
 }	
 
-qint64 SOUND_FIFO::bytesAvailable()
+qint64 SOUND_FIFO::bytesAvailable() const
 {
 	int _size = m_bufsize.load();
 	if((m_buf.get() == nullptr) || (_size < 0) || !(b_is_opened()) || (isOpen())) {
@@ -301,14 +303,13 @@ qint64 SOUND_FIFO::bytesAvailable()
 	return ((qint64)_size + QIODevice::bytesAvailable());
 }
 
-qint64 SOUND_FIFO::bytesToWrite()
+qint64 SOUND_FIFO::bytesToWrite() const
 {
-	if((m_buf.get() == nullptr) || (m_bufsize.load() <= 0) || !(m_is_write.load())) {
+	if((m_buf.get() == nullptr) || (m_bufsize.load() <= 0) || !(m_is_write)) {
 		return 0;
 	}
 	ssize_t _remain = m_remain.load();
 	if(_remain < 0) {
-		m_remain = 0;
 		_remain = 0;
 	}
 	return (qint64)_remain;
@@ -317,7 +318,7 @@ qint64 SOUND_FIFO::bytesToWrite()
 void SOUND_FIFO::close()
 {
 	// Q: Need to care about opening? -- 20261216 K.O
-	std::lock_guard<std::recursive_timed_mutex> _locker(m_mutex);
+	std::lock_guard<std::recursive_mutex> _locker(m_mutex);
 	if((m_buf.get() != nullptr) && (m_bufsize.load() > 0)) {
 		memset(m_buf.get(), 0x00, m_bufsize.load());
 	}
@@ -344,7 +345,7 @@ bool SOUND_FIFO::open(QIODeviceBase::OpenMode mode)
 	if((mode & QIODeviceBase::ReadWrite) == QIODeviceBase::NotOpen) {
 		return false;
 	}
-	std::lock_guard<std::recursive_timed_mutex> _locker(m_mutex);
+	std::lock_guard<std::recursive_mutex> _locker(m_mutex);
 	if((mode & QIODeviceBase::ReadOnly)  != QIODeviceBase::NotOpen) {
 		m_is_read = true;
 	}
@@ -361,7 +362,7 @@ bool SOUND_FIFO::reset()
 	if((m_buf.get() == nullptr) /*|| !(b_is_opened()) */|| (m_bufsize.load() <= 0)){
 		return false; // Error.
 	}
-	std::lock_guard<std::recursive_timed_mutex> _locker(m_mutex);
+	std::lock_guard<std::recursive_mutex> _locker(m_mutex);
 	std::shared_ptr<uint8_t> _p = m_buf;
 	uint8_t* p = _p.get();
 	memset(p, 0x00, m_bufsize.load());
@@ -374,16 +375,16 @@ bool SOUND_FIFO::reset()
 /*
  * Inherited protected functions
  */
-qint64 SOUND_FIFO::readData(char *data, qit64 maxsize)
+qint64 SOUND_FIFO::readData(char *data, qint64 maxsize)
 {
 	qint64 _size = readDataInternal(data, maxsize);
 	if(_size > 0) {
 		emit bytesWritten(_size);
 	}
-	return size;
+	return _size;
 }
 
-qint64 SOUND_FIFO::writeData(char *data, qint64 maxsize)
+qint64 SOUND_FIFO::writeData(const char *data, qint64 maxsize)
 {
 	qint64 _size = writeDataInternal(data, maxsize);
 	if(_size > 0) {

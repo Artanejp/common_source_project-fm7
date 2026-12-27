@@ -25,24 +25,23 @@ protected:
 	std::atomic<size_t>      m_wptr;
 	bool      m_is_read;
 	bool      m_is_write;
-	std::recursive_timed_mutex _locker m_mutex;
+	std::recursive_mutex m_mutex;
 	
 	/* Unique internal functions */
-	inline bool b_is_opened()
+	inline bool b_is_opened() const
 	{
-		std::lock_guard<std::recursive_timed_mutex> _locker(m_mutex);
 		return ((m_is_read) || (m_is_write));
 	}
 	inline int check_size_limit(int& r);
 	inline int check_size_limit(std::atomic<int>& r);
 	inline size_t check_size_limit(size_t& r);
 	virtual qint64 readDataInternal(char *data, qint64 maxsize);
-	virtual qint64 writeDataInternal(char *data, qint64 maxsize);
+	virtual qint64 writeDataInternal(const char *data, qint64 maxsize);
 	
 public:
 	SOUND_FIFO(size_t bytes = 0, QObject *parent = nullptr);
 	~SOUND_FIFO();
-	virtual bool atEnd() override;
+	virtual bool atEnd() const override;
 	virtual qint64 bytesAvailable() const override;
 	virtual qint64 bytesToWrite() const override;
 	virtual void close() override;
@@ -73,7 +72,7 @@ public:
 	/* Inherited protected functions */
 protected:
 	virtual qint64 readData(char *data, qint64 maxsize) override;
-	virtual qint64 writeData(char *data, qint64 maxsize) override;
+	virtual qint64 writeData(const char *data, qint64 maxsize) override;
 };
 
 QT_END_NAMESPACE
